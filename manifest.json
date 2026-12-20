@@ -1,0 +1,14 @@
+{
+  "name": "Bangla PDF & Voter Finder",
+  "short_name": "Bangla Finder",
+  "description": "Fast, accurate offline Bengali Voter List & PDF Name Finder — Made by Ikbal.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#10b981",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#10b981">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bangla Finder">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Bangla PDF &amp; Voter Finder — Made by Ikbal</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-elev: #111827;
+    --bg-card: #162136;
+    --bg-input: #0d1526;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(16, 185, 129, 0.48);
+    --text: #f8fafc;
+    --text-muted: #94a3b8;
+    --accent: #10b981;
+    --accent-bright: #34d399;
+    --accent-dim: rgba(16, 185, 129, 0.15);
+    --blue: #3b82f6;
+    --blue-dim: rgba(59, 130, 246, 0.16);
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.16);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.15);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { margin: 0; padding: 0; background: var(--bg); height: auto; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  body {
+    margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Bengali", sans-serif;
+    min-height: 100vh; overflow-x: clip; overflow-y: visible; touch-action: pan-y;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(36px + var(--safe-bot));
+  }
+  button, input, select { font-family: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+  .hidden { display: none !important; }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Header */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    padding: calc(12px + var(--safe-top)) 16px 12px;
+    background: rgba(11, 17, 32, 0.92);
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner { max-width: 780px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 38px; height: 38px; border-radius: 12px;
+    background: var(--accent-dim); border: 1px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center; font-size: 19px;
+  }
+  .brand-title { font-size: 16.5px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .brand-sub { font-size: 11px; color: var(--accent-bright); font-weight: 600; }
+
+  .wrap { max-width: 780px; margin: 0 auto; padding: 14px 16px; }
+
+  /* Buttons & Inputs */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    padding: 12px 16px; border-radius: 13px; font-size: 14.5px; font-weight: 700;
+    transition: transform 0.12s var(--ease), opacity 0.15s; min-height: 44px;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; pointer-events: none; }
+  .btn-primary {
+    background: linear-gradient(135deg, #10b981, #059669); color: #03150d;
+    box-shadow: 0 6px 18px rgba(16, 185, 129, 0.25);
+  }
+  .btn-secondary { background: var(--bg-card); border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--danger-dim); border: 1px solid rgba(239,68,68,0.35); color: #fca5a5; }
+  .btn-sm { padding: 7px 11px; font-size: 12.5px; border-radius: 10px; min-height: 34px; }
+
+  /* Upload Hero */
+  .upload-hero {
+    background: radial-gradient(circle at 50% 0%, rgba(16,185,129,0.16), transparent 65%), var(--bg-elev);
+    border: 1.5px dashed var(--border-strong);
+    border-radius: 22px; padding: 28px 20px; text-align: center;
+    margin-bottom: 14px; animation: slideUp 0.3s var(--ease);
+  }
+  .upload-hero.compact {
+    padding: 13px 15px; border-style: solid; border-color: var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  }
+
+  /* Roll Info Strip */
+  .info-strip {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 12px 14px; margin-bottom: 12px;
+    font-size: 12.5px; line-height: 1.5; animation: fadeIn 0.25s var(--ease);
+  }
+  .info-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(255,255,255,0.06); color: var(--text);
+  }
+  .pill-green { background: var(--accent-dim); color: var(--accent-bright); border: 1px solid rgba(16,185,129,0.32); }
+  .pill-blue { background: var(--blue-dim); color: #93c5fd; border: 1px solid rgba(59,130,246,0.32); }
+  .pill-amber { background: var(--amber-dim); color: #fcd34d; border: 1px solid rgba(245,158,11,0.32); }
+
+  /* Search & Filter Panel */
+  .search-panel {
+    background: var(--bg-elev); border: 1px solid var(--border);
+    border-radius: 18px; padding: 13px; margin-bottom: 14px;
+    position: sticky; top: calc(64px + var(--safe-top)); z-index: 30;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.35);
+  }
+  .search-box { position: relative; display: flex; align-items: center; }
+  .search-box svg { position: absolute; left: 13px; color: var(--accent-bright); pointer-events: none; }
+  .search-input {
+    width: 100%; padding: 13px 40px 13px 40px;
+    background: var(--bg-input); border: 1.5px solid var(--border);
+    border-radius: 13px; font-size: 15.5px; color: var(--text); outline: none;
+    transition: border-color 0.18s;
+  }
+  .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16,185,129,0.14); }
+  .clear-x {
+    position: absolute; right: 8px; width: 32px; height: 32px; border-radius: 9px;
+    color: var(--text-muted); font-size: 15px; display: flex; align-items: center; justify-content: center;
+  }
+  .filter-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 9px;
+  }
+  .chip {
+    padding: 6px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--bg-card); border: 1px solid var(--border); color: var(--text-muted);
+    transition: all 0.15s;
+  }
+  .chip.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent-bright); }
+  .scope-select {
+    margin-left: auto; padding: 6px 10px; border-radius: 10px;
+    background: var(--bg-input); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--text); outline: none;
+  }
+
+  /* Mode Switcher */
+  .tabs-bar {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    background: var(--bg-elev); border: 1px solid var(--border);
+    padding: 4px; border-radius: 14px; margin-bottom: 12px;
+  }
+  .tab-btn {
+    padding: 9px 8px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    color: var(--text-muted); transition: all 0.15s;
+  }
+  .tab-btn.active { background: var(--accent-dim); color: var(--accent-bright); box-shadow: inset 0 0 0 1px rgba(16,185,129,0.35); }
+
+  /* Result Cards */
+  .results-meta {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 10px; font-size: 12.5px; color: var(--text-muted); font-weight: 600;
+  }
+  .card-list { display: flex; flex-direction: column; gap: 10px; }
+  .voter-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 17px; padding: 13px 14px;
+    animation: slideUp 0.2s var(--ease) both;
+  }
+  .voter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
+  .voter-name { font-size: 16.5px; font-weight: 800; color: #fff; margin-bottom: 4px; line-height: 1.3; }
+  .voter-sub { font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+  .voter-actions { display: flex; gap: 7px; margin-top: 10px; flex-wrap: wrap; }
+  .voter-actions .btn-sm { flex: 1; min-width: 84px; }
+  mark { background: rgba(16,185,129,0.34); color: #fff; padding: 0 3px; border-radius: 4px; }
+
+  /* Fullscreen PDF Viewer */
+  .viewer-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 120;
+    background: #060912; display: flex; flex-direction: column;
+    padding-top: var(--safe-top); padding-bottom: var(--safe-bot);
+    animation: fadeIn 0.18s var(--ease);
+  }
+  .viewer-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 10px 14px; background: var(--bg-elev); border-bottom: 1px solid var(--border);
+  }
+  .zoom-bar {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 8px 12px; background: #0c1322; border-bottom: 1px solid var(--border);
+  }
+  .zoom-btn {
+    width: 36px; height: 32px; border-radius: 9px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    font-size: 17px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .pdf-scroll {
+    flex: 1; min-height: 0; overflow: auto; padding: 14px;
+    -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; overscroll-behavior: contain;
+  }
+  .pdf-stage {
+    position: relative; margin: 0 auto; width: max-content;
+    border-radius: 10px; overflow: hidden; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+    background: #fff;
+  }
+  .pdf-stage canvas { display: block; }
+  .hl-box {
+    position: absolute; pointer-events: none; z-index: 4;
+    background: rgba(16, 185, 129, 0.24);
+    border: 3px solid #10b981;
+    border-radius: 8px;
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
+  }
+
+  /* Busy & Toast */
+  #busyOverlay {
+    position: fixed; inset: 0; z-index: 250;
+    background: rgba(6, 9, 18, 0.86); backdrop-filter: blur(8px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+  }
+  .spinner {
+    width: 42px; height: 42px; border-radius: 50%;
+    border: 3.5px solid rgba(16,185,129,0.2); border-top-color: var(--accent);
+    animation: spin 0.75s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #toast {
+    position: fixed; left: 50%; bottom: calc(24px + var(--safe-bot)); transform: translateX(-50%);
+    z-index: 300; background: #1e293b; color: #fff;
+    border: 1px solid var(--border-strong);
+    padding: 10px 18px; border-radius: 999px; font-size: 13.5px; font-weight: 700;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.5); max-width: 90vw; text-align: center;
+  }
+  .made-by { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 22px; }
+  .made-by strong { color: var(--accent-bright); }
+</style>
+</head>
+<body>
+
+<div id="busyOverlay" class="hidden">
+  <div class="spinner"></div>
+  <div id="busyText" style="font-size:14.5px;font-weight:700;">Reading PDF...</div>
+</div>
+<div id="toast" class="hidden"></div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-icon">🔍</div>
+      <div>
+        <div class="brand-title">Bangla PDF Finder</div>
+        <div class="brand-sub">Instant Sl No &amp; Page Search • Offline</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-primary btn-sm hidden" id="installBtn" onclick="installPwa()">⬇ Install</button>
+      <button class="btn btn-secondary btn-sm hidden" id="changePdfBtn" onclick="document.getElementById('pdfInput').click()">📂 New PDF</button>
+    </div>
+  </div>
+</header>
+
+<input type="file" id="pdfInput" accept="application/pdf,.pdf" class="hidden" onchange="loadPdfFile(this)">
+
+<main class="wrap">
+  <!-- Upload Hero -->
+  <section id="uploadHero" class="upload-hero">
+    <div style="font-size:40px;margin-bottom:8px;">📄</div>
+    <h1 style="font-size:21px;font-weight:800;margin:0 0 6px;">West Bengal Voter &amp; Bangla PDF Finder</h1>
+    <p style="font-size:13.5px;color:var(--text-muted);margin:0 0 18px;line-height:1.5;">
+      Open any 30–300 page Bengali PDF. Search any name in <b>বাংলা</b> or <b>English</b> to get exact <b>Sl No</b>, <b>Page No</b>, <b>EPIC</b> &amp; <b>Family Members</b> in under 1 second—100% private on your phone.
+    </p>
+    <button class="btn btn-primary" style="width:100%;max-width:320px;" onclick="document.getElementById('pdfInput').click()">
+      📂 Choose Bengali PDF File
+    </button>
+    <div style="font-size:11.5px;color:var(--text-muted);margin-top:12px;">No server • No password • Works offline</div>
+  </section>
+
+  <!-- Active Workspace (shown after PDF loads) -->
+  <div id="workspace" class="hidden">
+    <div id="rollInfoStrip" class="info-strip"></div>
+
+    <div class="tabs-bar">
+      <button class="tab-btn active" id="tabSearchBtn" onclick="switchMode('search')">🔍 Search (<span id="totalIndexedCnt">0</span>)</button>
+      <button class="tab-btn" id="tabNotesBtn" onclick="switchMode('notes')">📌 Noted List (<span id="notedCntBadge">0</span>)</button>
+    </div>
+
+    <!-- SEARCH TAB -->
+    <div id="searchPane">
+      <div class="search-panel">
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" id="searchInput" class="search-input" placeholder="Search বাংলা / English name, Sl No, EPIC, House..." oninput="runSearch()">
+          <button class="clear-x hidden" id="clearSearchBtn" onclick="clearSearch()">✕</button>
+        </div>
+        <div class="filter-row" id="voterFiltersRow">
+          <button class="chip active" data-g="ALL" onclick="setGender('ALL',this)">All</button>
+          <button class="chip" data-g="M" onclick="setGender('M',this)">পুরুষ</button>
+          <button class="chip" data-g="F" onclick="setGender('F',this)">মহিলা</button>
+          <select id="scopeSelect" class="scope-select" onchange="runSearch()">
+            <option value="all">Search: All Fields</option>
+            <option value="name">Voter Name Only</option>
+            <option value="rel">Father / Husband</option>
+            <option value="house">House No Only</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="houseFilterBanner" class="hidden" style="display:flex;align-items:center;justify-content:space-between;background:var(--blue-dim);border:1px solid rgba(59,130,246,0.4);border-radius:13px;padding:9px 13px;margin-bottom:10px;font-size:13px;">
+        <span id="houseFilterText" style="font-weight:700;color:#bfdbfe;"></span>
+        <button class="btn btn-secondary btn-sm" onclick="clearHouseFilter()">Show All</button>
+      </div>
+
+      <div class="results-meta">
+        <span id="resultsCountLabel">Type a name or Sl No to search</span>
+        <button class="btn btn-secondary btn-sm hidden" id="copyHitsBtn" onclick="copyCurrentHits()">📋 Copy Sl &amp; Page</button>
+      </div>
+
+      <div id="resultsList" class="card-list"></div>
+    </div>
+
+    <!-- NOTED LIST TAB -->
+    <div id="notesPane" class="hidden">
+      <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+        <button class="btn btn-primary btn-sm" style="flex:1;" onclick="copyNotedList()">📋 Copy for WhatsApp</button>
+        <button class="btn btn-secondary btn-sm" style="flex:1;" onclick="exportNotedCsv()">📊 Export Excel (.csv)</button>
+        <button class="btn btn-danger btn-sm" onclick="clearNotedList()">Clear</button>
+      </div>
+      <div id="notedCardsList" class="card-list"></div>
+    </div>
+
+    <!-- OPTIONAL IMAGE-ONLY OCR FALLBACK -->
+    <div id="ocrFallbackCard" class="hidden" style="background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:15px;margin-top:14px;">
+      <div style="font-size:14.5px;font-weight:800;margin-bottom:6px;">📷 Image-Only Scanned PDF Detected</div>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px;line-height:1.5;">
+        This PDF has no embedded text layer (camera scan). Run fast free Bengali OCR right on your phone to make it searchable.
+      </div>
+      <button class="btn btn-primary" style="width:100%;" id="runOcrBtn" onclick="runFallbackImageOcr()">⚡ Run Free Fast Bengali OCR</button>
+      <div id="ocrStatusMsg" style="font-size:12.5px;color:var(--accent-bright);margin-top:9px;font-weight:600;"></div>
+    </div>
+  </div>
+
+  <div class="made-by">Bangla PDF &amp; Voter Finder • Made by <strong>Ikbal</strong></div>
+</main>
+
+<!-- FULLSCREEN SINGLE-PAGE CRISP PDF VIEWER WITH ZOOM & EXACT CARD HIGHLIGHT -->
+<div id="pdfViewer" class="viewer-overlay hidden">
+  <div class="viewer-bar">
+    <button class="btn btn-secondary btn-sm" onclick="closeViewer()">← Back</button>
+    <div style="font-size:14px;font-weight:800;" id="viewerPageTitle">Page 1</div>
+    <div style="display:flex;gap:6px;">
+      <button class="btn btn-secondary btn-sm" onclick="stepViewerPage(-1)">◀</button>
+      <button class="btn btn-secondary btn-sm" onclick="stepViewerPage(1)">▶</button>
+    </div>
+  </div>
+  <div class="zoom-bar">
+    <button class="zoom-btn" onclick="setZoom(viewerZoom - 0.25)">−</button>
+    <button class="pill pill-green" id="zoomPctBtn" onclick="setZoom(1)">100%</button>
+    <button class="zoom-btn" onclick="setZoom(viewerZoom + 0.25)">+</button>
+    <button class="btn btn-secondary btn-sm" style="min-height:32px;padding:5px 10px;" onclick="setZoom(1)">Fit</button>
+  </div>
+  <div class="pdf-scroll" id="viewerScroll">
+    <div class="pdf-stage" id="viewerStage">
+      <canvas id="viewerCanvas"></canvas>
+      <div id="viewerHighlight" class="hl-box hidden"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== PWA INSTALL =====================
+let deferredPrompt = null;
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBtn').classList.remove('hidden');
+});
+async function installPwa() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBtn').classList.add('hidden');
+}
+
+// ===================== STATE =====================
+let pdfDoc = null;
+let pdfName = '';
+let totalPages = 0;
+let voters = [];          // Parsed structured voter records
+let genericPages = [];    // Fallback page texts for non-voter Bengali PDFs
+let currentHits = [];
+let genderFilter = 'ALL'; // ALL | M | F
+let houseFilter = '';
+let activeTab = 'search';
+let viewerPage = 1;
+let viewerZoom = 1.0;
+let viewerHighlightBox = null;
+let notedList = JSON.parse(localStorage.getItem('bangla_finder_notes_v1') || '[]');
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+}
+function setBusy(on, text = 'Working...') {
+  document.getElementById('busyText').textContent = text;
+  document.getElementById('busyOverlay').classList.toggle('hidden', !on);
+}
+function escapeHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ===================== PRECISION BENGALI PDF DECODER =====================
+// Preserves original PDF stream order for combining marks (fixes 0.07px u-kar shift: হািসবুব় -> হাসিবুর, আবলু -> আবুল!)
+function joinLineTokensPrecise(tokens) {
+  tokens.sort((a, b) => (Math.abs(a.x - b.x) > 1.5 ? a.x - b.x : a.idx - b.idx));
+  let out = '';
+  let prevEnd = null;
+  for (const t of tokens) {
+    const isMark = /^[\u0981-\u0983\u09bc\u09be-\u09cd\u09d7]+$/.test(t.str);
+    if (!isMark && prevEnd !== null && (t.x - prevEnd) > 2.2 && !out.endsWith(' ') && !t.str.startsWith(' ')) {
+      out += ' ';
+    }
+    out += t.str;
+    if (t.w > 0) prevEnd = Math.max(prevEnd || 0, t.x + t.w);
+  }
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function fixBengaliText(text) {
+  if (!text) return '';
+  let t = String(text)
+    .replace(/\u09ac\u09bc/g, '\u09b0') // ব় -> র
+    .replace(/\u09af\u09bc/g, '\u09df') // য়
+    .replace(/\u09a1\u09bc/g, '\u09dc') // ড়
+    .replace(/\u09a2\u09bc/g, '\u09dd') // ঢ়
+    .replace(/\u09bc/g, '')            // remove stray nukta (ইক়বাল -> ইকবাল)
+    .replace(/সব্ামী/g, 'স্বামী')
+    .replace(/পরুু ষ|পব়ুু ষ|পব়ুষ/g, 'পুরুষ')
+    .replace(/ফেটা/g, 'ফটো');
+  const cluster = '([\u0995-\u09b9\u09dc-\u09df](?:\u09cd[\u0995-\u09b9\u09dc-\u09df])*)';
+  t = t.replace(new RegExp('\u09c7' + cluster + '\u09be', 'g'), '$1\u09cb'); // ে + C + া -> C + ো
+  t = t.replace(new RegExp('\u09c7' + cluster + '\u09d7', 'g'), '$1\u09cc'); // ে + C + ৗ -> C + ৌ
+  t = t.replace(new RegExp('([\u09bf\u09c7\u09c8])' + cluster, 'g'), '$2$1'); // visual ি/ে/ৈ -> logical
+  return t.normalize('NFC');
+}
+
+function bengaliToPhonetic(str) {
+  const map = {
+    'অ':'o','আ':'a','ই':'i','ঈ':'i','উ':'u','ঊ':'u','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou',
+    'া':'a','ি':'i','ী':'i','ু':'u','ূ':'u','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou',
+    'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'ch','জ':'j','ঝ':'jh','ঞ':'n',
+    'ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'t','থ':'th','দ':'d','ধ':'dh','ন':'n',
+    'প':'p','ফ':'f','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ল':'l','শ':'s','ষ':'s','স':'s','হ':'h',
+    'ড়':'r','ঢ়':'r','য়':'y','ৎ':'t','ং':'ng','ঃ':'','ঁ':'','্':''
+  };
+  let out = '';
+  for (const ch of fixBengaliText(str)) out += map[ch] !== undefined ? map[ch] : ch;
+  return out.toLowerCase()
+    .replace(/ph/g, 'f').replace(/sh/g, 's').replace(/ee/g, 'i').replace(/oo/g, 'u')
+    .replace(/q/g, 'k').replace(/z/g, 'j').replace(/c(?=[eiy])/g, 's').replace(/c/g, 'k')
+    .replace(/\s+/g, ' ').trim();
+}
+
+function skeleton(str) {
+  return bengaliToPhonetic(str).replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+}
+
+function norm(str) {
+  return fixBengaliText(str).toLowerCase().replace(/\s+/g, ' ').trim();
+}
+
+// Spatial 3-Column Voter Card Parser (0% column mixing, exact bounding box per card!)
+function parseVoterPage(tcItems, vp, pageNum) {
+  if (!tcItems || !tcItems.length) return [];
+  const W = vp.width || 595;
+  const H = vp.height || 842;
+  const colW = W / 3;
+  const cols = [[], [], []];
+
+  for (let i = 0; i < tcItems.length; i++) {
+    const it = tcItems[i];
+    if (!it.str) continue;
+    const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const x = tx[4], y = tx[5];
+    const w = Math.max(0, (it.width || 0) * (vp.scale || 1));
+    const c = Math.min(2, Math.max(0, Math.floor((x + w / 2) / colW)));
+    cols[c].push({ idx: i, x, y, w, str: it.str });
+  }
+
+  const out = [];
+  for (let c = 0; c < 3; c++) {
+    const list = cols[c];
+    if (!list.length) continue;
+    list.sort((a, b) => (Math.abs(a.y - b.y) > 4.5 ? a.y - b.y : (Math.abs(a.x - b.x) > 1.5 ? a.x - b.x : a.idx - b.idx)));
+
+    const lines = [];
+    for (const tk of list) {
+      if (!lines.length || Math.abs(tk.y - lines[lines.length - 1].y) > 5.0) {
+        lines.push({ y: tk.y, tokens: [tk] });
+      } else {
+        lines[lines.length - 1].tokens.push(tk);
+      }
+    }
+    for (const ln of lines) ln.text = joinLineTokensPrecise(ln.tokens);
+
+    const hdrs = [];
+    for (let li = 0; li < lines.length; li++) {
+      const m = lines[li].text.match(/^(\d{1,4})\s+([A-Z]{2,3}[0-9\/]{6,})$/);
+      if (m) hdrs.push({ li, sl: m[1], epic: m[2], y: lines[li].y });
+    }
+
+    for (let hi = 0; hi < hdrs.length; hi++) {
+      const h = hdrs[hi];
+      const nextLi = hi + 1 < hdrs.length ? hdrs[hi + 1].li : lines.length;
+      const nextY = hi + 1 < hdrs.length ? hdrs[hi + 1].y - 10 : Math.min(H - 18, h.y + 76);
+
+      const cardLines = [];
+      for (let k = h.li + 1; k < nextLi; k++) {
+        if (lines[k].y > H - 28) break;
+        cardLines.push(fixBengaliText(lines[k].text));
+      }
+      const cardTxt = cardLines.join('\n').replace(/ফটো\s*উপলব্ধ/g, '').trim();
+      const mName = cardTxt.match(/নাম\s*:\s*([^\n]+)/);
+      const mRel = cardTxt.match(/(পিতার|স্বামীর|মায়ের|অন্যান্য)\s*নাম\s*:\s*([^\n]+)/);
+      const mHouse = cardTxt.match(/বাড়ির\s*নং\s*:\s*([^\n]+)/);
+      const mAge = cardTxt.match(/বয়স\s*:\s*(\d+)/);
+      const mGen = cardTxt.match(/লিঙ্গ\s*:\s*([^\n\s]+)/);
+
+      const name = mName ? mName[1].trim() : '';
+      const relLabel = mRel ? mRel[1] : 'অভিভাবক';
+      const rel = mRel ? mRel[2].trim() : '';
+      const house = mHouse ? mHouse[1].trim() : '';
+      const age = mAge ? mAge[1] : '';
+      const genRaw = mGen ? mGen[1] : '';
+      const gender = genRaw.includes('মহিলা') ? 'F' : genRaw.includes('পুরুষ') ? 'M' : '';
+
+      out.push({
+        sl: h.sl,
+        slNum: Number(h.sl),
+        page: pageNum,
+        epic: h.epic,
+        name, relLabel, rel, house, age, gender, genRaw,
+        box: {
+          xPct: Math.max(0.5, c * 33.33 + 0.8),
+          yPct: Math.max(0, ((h.y - 12) / H) * 100),
+          wPct: 31.8,
+          hPct: Math.min(18, Math.max(6.5, ((nextY - (h.y - 12)) / H) * 100))
+        },
+        nName: norm(name), pName: bengaliToPhonetic(name), sName: skeleton(name),
+        nRel: norm(rel), pRel: bengaliToPhonetic(rel), sRel: skeleton(rel),
+        nHouse: norm(house),
+        nAll: norm(`${h.sl} ${h.epic} ${name} ${rel} ${house}`),
+        pAll: bengaliToPhonetic(`${h.sl} ${h.epic} ${name} ${rel} ${house}`),
+        sAll: skeleton(`${h.sl} ${h.epic} ${name} ${rel} ${house}`)
+      });
+    }
+  }
+  return out;
+}
+
+// ===================== LOAD & PARALLEL INDEX PDF =====================
+async function loadPdfFile(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  if (!window.pdfjsLib) return toast('PDF engine loading — please tap again in 2 seconds.');
+
+  setBusy(true, 'Opening PDF...');
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    pdfName = file.name;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+    totalPages = pdfDoc.numPages;
+
+    const t0 = performance.now();
+    setBusy(true, `Fast-indexing ${totalPages} pages...`);
+    const BATCH = 16;
+    const perPage = new Array(totalPages);
+
+    for (let s = 1; s <= totalPages; s += BATCH) {
+      const nums = [];
+      for (let p = s; p < s + BATCH && p <= totalPages; p++) nums.push(p);
+      await Promise.all(nums.map(async (p) => {
+        const pg = await pdfDoc.getPage(p);
+        const vp = pg.getViewport({ scale: 1 });
+        const tc = await pg.getTextContent();
+        const items = tc.items || [];
+        const vList = parseVoterPage(items, vp, p);
+        const fullTxt = fixBengaliText(items.map((x) => x.str || '').join(''));
+        perPage[p - 1] = { page: p, voters: vList, text: fullTxt };
+      }));
+    }
+
+    voters = [];
+    genericPages = [];
+    for (const r of perPage) {
+      if (!r) continue;
+      if (r.voters.length) voters.push(...r.voters);
+      if (r.text.trim().length > 15) {
+        genericPages.push({ page: r.page, text: r.text, nText: norm(r.text), pText: bengaliToPhonetic(r.text) });
+      }
+    }
+    voters.sort((a, b) => a.slNum - b.slNum);
+    const sec = ((performance.now() - t0) / 1000).toFixed(2);
+
+    // Extract Constituency / Part / Station summary from Page 1 if available
+    const p1 = perPage[0] ? perPage[0].text : '';
+    const mAc = p1.match(/স্থিতি\s*:\s*([^\n]+?)(?=অংশ|$)/);
+    const mPart = p1.match(/অংশ\s*নং\s*:\s*(\d+)/);
+
+    document.getElementById('uploadHero').classList.add('hidden');
+    document.getElementById('changePdfBtn').classList.remove('hidden');
+    document.getElementById('workspace').classList.remove('hidden');
+
+    const isVoterPdf = voters.length > 0;
+    const isImageOnly = !isVoterPdf && genericPages.length === 0;
+    document.getElementById('voterFiltersRow').classList.toggle('hidden', !isVoterPdf);
+    document.getElementById('ocrFallbackCard').classList.toggle('hidden', !isImageOnly);
+
+    const maleCnt = voters.filter((v) => v.gender === 'M').length;
+    const femCnt = voters.filter((v) => v.gender === 'F').length;
+
+    document.getElementById('rollInfoStrip').innerHTML = `
+      <div style="font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(pdfName)}</div>
+      ${mAc ? `<div style="color:var(--text-muted);font-size:12px;margin-top:2px;">${escapeHtml(mAc[1].trim())}${mPart ? ' • Part ' + mPart[1] : ''}</div>` : ''}
+      <div class="info-pills">
+        <span class="pill pill-green">${isVoterPdf ? `⚡ ${voters.length} Voters` : `${totalPages} Pages`}</span>
+        <span class="pill pill-blue">${totalPages} Pages • ${sec}s</span>
+        ${isVoterPdf ? `<span class="pill">♂ ${maleCnt} • ♀ ${femCnt}</span>` : ''}
+      </div>`;
+
+    document.getElementById('totalIndexedCnt').textContent = isVoterPdf ? voters.length : totalPages;
+    document.getElementById('searchInput').value = '';
+    houseFilter = '';
+    genderFilter = 'ALL';
+    updateNotedUI();
+    runSearch();
+    toast(isVoterPdf ? `${voters.length} voters ready in ${sec}s!` : (isImageOnly ? 'Scanned PDF — tap Run Free OCR' : `Indexed ${totalPages} pages in ${sec}s!`));
+  } catch (e) {
+    toast('Error loading PDF: ' + e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+// ===================== PRECISION SEARCH & FILTERING =====================
+function setGender(g, btn) {
+  genderFilter = g;
+  document.querySelectorAll('#voterFiltersRow .chip').forEach((c) => c.classList.remove('active'));
+  btn.classList.add('active');
+  runSearch();
+}
+function clearSearch() {
+  document.getElementById('searchInput').value = '';
+  runSearch();
+}
+function filterByHouse(h) {
+  houseFilter = h;
+  document.getElementById('houseFilterText').textContent = `🏠 Family / Same House: ${h}`;
+  document.getElementById('houseFilterBanner').classList.remove('hidden');
+  switchMode('search');
+  runSearch();
+}
+function clearHouseFilter() {
+  houseFilter = '';
+  document.getElementById('houseFilterBanner').classList.add('hidden');
+  runSearch();
+}
+
+function highlightQuery(text, rawQ) {
+  const safe = escapeHtml(text);
+  if (!rawQ || rawQ.length < 2) return safe;
+  try {
+    const fixedQ = escapeHtml(fixBengaliText(rawQ)).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(fixedQ, 'gi'), (m) => `<mark>${m}</mark>`);
+  } catch (_) { return safe; }
+}
+
+function runSearch() {
+  const rawQ = (document.getElementById('searchInput').value || '').trim();
+  document.getElementById('clearSearchBtn').classList.toggle('hidden', !rawQ);
+  const scope = document.getElementById('scopeSelect').value;
+  const listEl = document.getElementById('resultsList');
+  const lbl = document.getElementById('resultsCountLabel');
+  const copyBtn = document.getElementById('copyHitsBtn');
+
+  if (voters.length > 0) {
+    const q = norm(rawQ);
+    const qPhon = bengaliToPhonetic(rawQ);
+    const qSkel = skeleton(rawQ);
+
+    let hits = voters.filter((v) => {
+      if (genderFilter !== 'ALL' && v.gender !== genderFilter) return false;
+      if (houseFilter && norm(v.house) !== norm(houseFilter)) return false;
+      if (!q) return true;
+      if (v.sl === q || v.epic.toLowerCase().includes(q)) return true;
+
+      if (scope === 'name') {
+        return v.nName.includes(q) || (qPhon.length >= 2 && v.pName.includes(qPhon)) || (qSkel.length >= 3 && v.sName.includes(qSkel));
+      }
+      if (scope === 'rel') {
+        return v.nRel.includes(q) || (qPhon.length >= 2 && v.pRel.includes(qPhon)) || (qSkel.length >= 3 && v.sRel.includes(qSkel));
+      }
+      if (scope === 'house') {
+        return v.nHouse.includes(q);
+      }
+      return v.nAll.includes(q) || (qPhon.length >= 2 && v.pAll.includes(qPhon)) || (qSkel.length >= 3 && v.sAll.includes(qSkel));
+    });
+
+    currentHits = hits;
+    copyBtn.classList.toggle('hidden', hits.length === 0 || (!rawQ && !houseFilter));
+    lbl.textContent = rawQ || houseFilter
+      ? `Found ${hits.length} voter(s)${hits.length > 100 ? ' (showing first 100)' : ''}`
+      : `Showing first 40 of ${hits.length} voters — type to search`;
+
+    const slice = hits.slice(0, rawQ || houseFilter ? 100 : 40);
+    if (!slice.length) {
+      listEl.innerHTML = `<div style="text-align:center;padding:36px 16px;color:var(--text-muted);font-size:14px;">No voter matched <b>"${escapeHtml(rawQ)}"</b>. Try typing a shorter part of the name or Sl No.</div>`;
+      return;
+    }
+
+    const notedKeys = new Set(notedList.map((n) => n.sl + '_' + n.page + '_' + n.epic));
+    listEl.innerHTML = slice.map((v, idx) => {
+      const isNoted = notedKeys.has(v.sl + '_' + v.page + '_' + v.epic);
+      return `
+        <div class="voter-card">
+          <div class="voter-top">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="pill pill-green">Sl No: ${escapeHtml(v.sl)}</span>
+              <span class="pill pill-blue">Page ${v.page}</span>
+              <span class="pill" style="font-family:ui-monospace,monospace;">${escapeHtml(v.epic)}</span>
+            </div>
+            <span style="font-size:12px;color:var(--text-muted);font-weight:700;">${v.age ? v.age + ' yrs' : ''} ${v.gender === 'M' ? '• পুরুষ' : v.gender === 'F' ? '• মহিলা' : ''}</span>
+          </div>
+          <div class="voter-name">${highlightQuery(v.name, rawQ)}</div>
+          <div class="voter-sub">
+            <b>${escapeHtml(v.relLabel)}:</b> ${highlightQuery(v.rel, rawQ)}
+            ${v.house ? `<br><b>House:</b> ${escapeHtml(v.house)}` : ''}
+          </div>
+          <div class="voter-actions">
+            <button class="btn btn-primary btn-sm" onclick="openPdfAtVoter(${idx})">👁️ View P${v.page}</button>
+            <button class="btn btn-secondary btn-sm" style="${isNoted ? 'border-color:var(--accent);color:var(--accent-bright);' : ''}" onclick="toggleNote(${idx})">${isNoted ? '✓ Noted' : '📌 Note'}</button>
+            ${v.house ? `<button class="btn btn-secondary btn-sm" onclick="filterByHouse('${escapeHtml(v.house).replace(/'/g, '')}')">🏠 Family</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+    return;
+  }
+
+  // Generic Non-Voter Bengali PDF Search
+  if (genericPages.length > 0) {
+    const q = norm(rawQ);
+    const qPhon = bengaliToPhonetic(rawQ);
+    if (!q) {
+      lbl.textContent = `Indexed ${genericPages.length} text pages — type any Bengali or English word`;
+      listEl.innerHTML = '';
+      copyBtn.classList.add('hidden');
+      return;
+    }
+    const pHits = genericPages.filter((p) => p.nText.includes(q) || (qPhon.length >= 3 && p.pText.includes(qPhon)));
+    currentHits = pHits;
+    lbl.textContent = `Found on ${pHits.length} page(s)`;
+    copyBtn.classList.toggle('hidden', pHits.length === 0);
+    listEl.innerHTML = pHits.slice(0, 60).map((p) => {
+      const idx = p.nText.indexOf(q);
+      const sn = idx >= 0 ? p.text.slice(Math.max(0, idx - 45), idx + rawQ.length + 75) : p.text.slice(0, 110);
+      return `
+        <div class="voter-card">
+          <div class="voter-top"><span class="pill pill-blue">Page ${p.page}</span></div>
+          <div class="voter-sub" style="color:#e2e8f0;">...${highlightQuery(sn, rawQ)}...</div>
+          <div class="voter-actions">
+            <button class="btn btn-primary btn-sm" onclick="openPdfPage(${p.page}, null)">👁️ Open Page ${p.page}</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+}
+
+// ===================== NOTED LIST & EXPORT =====================
+function switchMode(mode) {
+  activeTab = mode;
+  document.getElementById('tabSearchBtn').classList.toggle('active', mode === 'search');
+  document.getElementById('tabNotesBtn').classList.toggle('active', mode === 'notes');
+  document.getElementById('searchPane').classList.toggle('hidden', mode !== 'search');
+  document.getElementById('notesPane').classList.toggle('hidden', mode !== 'notes');
+  if (mode === 'notes') updateNotedUI();
+}
+
+function toggleNote(hitIdx) {
+  const v = currentHits[hitIdx];
+  if (!v || !v.sl) return;
+  const key = v.sl + '_' + v.page + '_' + v.epic;
+  const i = notedList.findIndex((x) => x.sl + '_' + x.page + '_' + x.epic === key);
+  if (i >= 0) {
+    notedList.splice(i, 1);
+    toast(`Removed Sl #${v.sl}`);
+  } else {
+    notedList.push({ sl: v.sl, page: v.page, epic: v.epic, name: v.name, rel: v.rel, house: v.house, age: v.age, gender: v.gender, box: v.box });
+    toast(`Noted Sl #${v.sl} • Page ${v.page}`);
+  }
+  localStorage.setItem('bangla_finder_notes_v1', JSON.stringify(notedList));
+  updateNotedUI();
+  runSearch();
+}
+
+function updateNotedUI() {
+  document.getElementById('notedCntBadge').textContent = notedList.length;
+  const box = document.getElementById('notedCardsList');
+  if (!notedList.length) {
+    box.innerHTML = `<div style="text-align:center;padding:38px 16px;color:var(--text-muted);font-size:13.5px;">No voters noted yet. Tap <b>📌 Note</b> on any search result to save its Sl No &amp; Page No here.</div>`;
+    return;
+  }
+  box.innerHTML = notedList.map((v, i) => `
+    <div class="voter-card">
+      <div class="voter-top">
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <span class="pill pill-green">Sl No: ${escapeHtml(v.sl)}</span>
+          <span class="pill pill-blue">Page ${v.page}</span>
+          <span class="pill">${escapeHtml(v.epic)}</span>
+        </div>
+        <button class="btn btn-danger btn-sm" style="min-height:28px;padding:4px 9px;" onclick="removeNote(${i})">✕</button>
+      </div>
+      <div class="voter-name">${escapeHtml(v.name)}</div>
+      <div class="voter-sub">${escapeHtml(v.rel)}${v.house ? ' • House: ' + escapeHtml(v.house) : ''}</div>
+      <div class="voter-actions">
+        <button class="btn btn-primary btn-sm" onclick="openPdfPage(${v.page}, notedList[${i}].box)">👁️ View Page ${v.page}</button>
+      </div>
+    </div>`).join('');
+}
+
+function removeNote(i) {
+  notedList.splice(i, 1);
+  localStorage.setItem('bangla_finder_notes_v1', JSON.stringify(notedList));
+  updateNotedUI();
+  runSearch();
+}
+function clearNotedList() {
+  if (!notedList.length || !confirm('Clear all noted entries?')) return;
+  notedList = [];
+  localStorage.setItem('bangla_finder_notes_v1', '[]');
+  updateNotedUI();
+  runSearch();
+}
+
+function copyCurrentHits() {
+  if (!currentHits.length) return;
+  const txt = currentHits.slice(0, 100).map((v) => v.sl
+    ? `Sl No: ${v.sl} | Page: ${v.page} | ${v.name} (${v.rel}) | House: ${v.house} | EPIC: ${v.epic}`
+    : `Page: ${v.page}`
+  ).join('\n');
+  navigator.clipboard.writeText(txt).then(() => toast(`Copied ${Math.min(100, currentHits.length)} result(s)!`));
+}
+
+function copyNotedList() {
+  if (!notedList.length) return toast('Noted list is empty');
+  const txt = notedList.map((v, i) => `${i + 1}. Sl No: ${v.sl} | Page: ${v.page} | ${v.name} | ${v.rel} | House: ${v.house} | EPIC: ${v.epic}`).join('\n');
+  navigator.clipboard.writeText(txt).then(() => toast(`Copied ${notedList.length} noted entry(s)!`));
+}
+
+function exportNotedCsv() {
+  if (!notedList.length) return toast('Noted list is empty');
+  const esc = (s) => '"' + String(s || '').replace(/"/g, '""') + '"';
+  const rows = [['Sl No', 'Page No', 'Voter Name', 'Father/Husband', 'House No', 'Age', 'EPIC ID']];
+  notedList.forEach((v) => rows.push([v.sl, v.page, v.name, v.rel, v.house, v.age, v.epic]));
+  const csv = '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = 'Noted-Voter-List.csv';
+  a.click();
+  toast('Excel CSV downloaded');
+}
+
+// ===================== CRISP SINGLE-PAGE PDF VIEWER + ZOOM + HIGHLIGHT =====================
+function openPdfAtVoter(hitIdx) {
+  const v = currentHits[hitIdx];
+  if (!v) return;
+  openPdfPage(v.page, v.box);
+}
+
+async function openPdfPage(pageNum, hlBox) {
+  if (!pdfDoc) return;
+  viewerPage = Math.max(1, Math.min(totalPages, pageNum));
+  viewerHighlightBox = hlBox || null;
+  viewerZoom = 1.0;
+  document.getElementById('pdfViewer').classList.remove('hidden');
+  await renderViewerPage();
+}
+
+async function stepViewerPage(delta) {
+  const next = viewerPage + delta;
+  if (next < 1 || next > totalPages) return;
+  viewerPage = next;
+  viewerHighlightBox = null;
+  await renderViewerPage();
+}
+
+function setZoom(z) {
+  viewerZoom = Math.max(0.5, Math.min(3.0, Math.round(z * 100) / 100));
+  applyViewerZoom();
+}
+
+function applyViewerZoom() {
+  document.getElementById('zoomPctBtn').textContent = Math.round(viewerZoom * 100) + '%';
+  const scroll = document.getElementById('viewerScroll');
+  const canvas = document.getElementById('viewerCanvas');
+  const stage = document.getElementById('viewerStage');
+  const baseW = Math.min(760, Math.max(280, scroll.clientWidth - 28));
+  const targetW = Math.round(baseW * viewerZoom);
+  const ratio = canvas.height / (canvas.width || 1);
+  stage.style.width = targetW + 'px';
+  stage.style.height = Math.round(targetW * ratio) + 'px';
+  canvas.style.width = targetW + 'px';
+  canvas.style.height = Math.round(targetW * ratio) + 'px';
+}
+
+async function renderViewerPage() {
+  document.getElementById('viewerPageTitle').textContent = `Page ${viewerPage} of ${totalPages}`;
+  const page = await pdfDoc.getPage(viewerPage);
+  const scale = Math.min(2.5, Math.max(2.0, window.devicePixelRatio || 2));
+  const vp = page.getViewport({ scale });
+  const canvas = document.getElementById('viewerCanvas');
+  canvas.width = vp.width;
+  canvas.height = vp.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
+  applyViewerZoom();
+
+  const hl = document.getElementById('viewerHighlight');
+  if (viewerHighlightBox) {
+    hl.style.left = viewerHighlightBox.xPct + '%';
+    hl.style.top = viewerHighlightBox.yPct + '%';
+    hl.style.width = viewerHighlightBox.wPct + '%';
+    hl.style.height = viewerHighlightBox.hPct + '%';
+    hl.classList.remove('hidden');
+    setTimeout(() => hl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' }), 60);
+  } else {
+    hl.classList.add('hidden');
+    document.getElementById('viewerScroll').scrollTop = 0;
+  }
+}
+
+function closeViewer() {
+  document.getElementById('pdfViewer').classList.add('hidden');
+}
+
+// ===================== FALLBACK FREE FAST IMAGE OCR (FOR CAMERA-SCANNED PDFs) =====================
+async function runFallbackImageOcr() {
+  if (!pdfDoc || !window.Tesseract) return toast('OCR engine loading...');
+  const btn = document.getElementById('runOcrBtn');
+  const msg = document.getElementById('ocrStatusMsg');
+  btn.disabled = true;
+  msg.textContent = 'Starting fast Bengali OCR workers...';
+  const scheduler = Tesseract.createScheduler();
+  const wCount = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 1));
+
+  try {
+    const ws = await Promise.all(Array.from({ length: wCount }, () =>
+      Tesseract.createWorker('ben', 1, { langPath: 'https://tessdata.projectnaptha.com/4.0.0_fast' })
+    ));
+    ws.forEach((w) => scheduler.addWorker(w));
+    genericPages = [];
+
+    for (let s = 1; s <= totalPages; s += wCount) {
+      const batch = [];
+      for (let p = s; p < s + wCount && p <= totalPages; p++) batch.push(p);
+      const rendered = [];
+      for (const p of batch) {
+        const pg = await pdfDoc.getPage(p);
+        const vp = pg.getViewport({ scale: 1.4 });
+        const cv = document.createElement('canvas');
+        cv.width = vp.width; cv.height = vp.height;
+        const ctx = cv.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.filter = 'grayscale(1) contrast(1.55) brightness(1.06)';
+        await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+        rendered.push({ p, cv });
+      }
+      const outs = await Promise.all(rendered.map((r) => scheduler.addJob('recognize', r.cv).then((res) => ({ p: r.p, text: res.data.text || '', cv: r.cv }))));
+      for (const o of outs) {
+        genericPages.push({ page: o.p, text: o.text, nText: norm(o.text), pText: bengaliToPhonetic(o.text) });
+        o.cv.width = 1; o.cv.height = 1;
+      }
+      msg.textContent = `OCR Progress: ${Math.min(totalPages, s + wCount - 1)} / ${totalPages} pages...`;
+    }
+    msg.textContent = `✅ Done! All ${totalPages} pages are now searchable above.`;
+    document.getElementById('totalIndexedCnt').textContent = totalPages;
+    runSearch();
+    toast('OCR Complete! Search any Bengali word above.');
+  } catch (e) {
+    msg.textContent = 'OCR failed: ' + e.message;
+  } finally {
+    try { await scheduler.terminate(); } catch (_) {}
+    btn.disabled = false;
+  }
+}
+
+updateNotedUI();
+</script>
+</body>
+</html>
