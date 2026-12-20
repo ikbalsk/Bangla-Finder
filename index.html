@@ -447,13 +447,26 @@ function fixBengaliText(text) {
     .replace(/\u09a1\u09bc/g, '\u09dc') // ড়
     .replace(/\u09a2\u09bc/g, '\u09dd') // ঢ়
     .replace(/\u09bc/g, '')            // remove stray nukta (ইক়বাল -> ইকবাল)
-    .replace(/সব্ামী/g, 'স্বামী')
-    .replace(/পরুু ষ|পব়ুু ষ|পব়ুষ/g, 'পুরুষ')
-    .replace(/ফেটা/g, 'ফটো');
+    .replace(/([\u09be-\u09cc\u09d7])\1+/g, '$1') // collapse duplicate vowel signs (মৃৃৃত -> মৃত, আব্দুুল -> আব্দুল)
+    .replace(/ফেটা/g, 'ফটো')
+    .replace(/পরুু ষ|পব়ুু ষ|পব়ুষ|পুরুু ষ/g, 'পুরুষ');
+
+  // Fix swapped ব-ফলা (সব্ামী -> স্বামী, জাবব্ার -> জাব্বার, বিশব্াস -> বিশ্বাস, আবব্াস -> আব্বাস)
+  t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09ac\u09cd(?![\u0995-\u09b9\u09dc-\u09df])/g, '$1\u09cd\u09ac');
+  // Fix swapped য-ফলা (জেয্াত্স্না -> জ্যোৎস্না)
+  t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09af\u09cd(?![\u0995-\u09b9\u09dc-\u09df])/g, '$1\u09cd\u09af');
+  // Fix swapped র-ফলা (ন্দর্ -> ন্দ্র, ইবর্াহিম -> ইব্রাহিম, আকর্াম -> আক্রাম, সুকর্ুন -> সুক্রুন)
+  t = t.replace(/(\u09cd[\u0995-\u09b9])\u09b0\u09cd/g, '$1\u09cd\u09b0');
+  t = t.replace(/([কখগঘতথদধপফবভশস])\u09b0\u09cd(?=[\u09be\u09c1\u09c2\u09c0\u09c7\u09cb])/g, '$1\u09cd\u09b0');
+  // Fix visual REPH placed after consonant (কণর্ -> কর্ণ, উিমর্লা -> উর্মিলা, মািজর্না -> মার্জিনা, মুেশর্দ -> মুর্শেদ)
+  t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09b0\u09cd/g, '\u09b0\u09cd$1');
+
+  // Reorder visual pre-base vowel signs (ি ে ৈ) across full consonant clusters
   const cluster = '([\u0995-\u09b9\u09dc-\u09df](?:\u09cd[\u0995-\u09b9\u09dc-\u09df])*)';
-  t = t.replace(new RegExp('\u09c7' + cluster + '\u09be', 'g'), '$1\u09cb'); // ে + C + া -> C + ো
-  t = t.replace(new RegExp('\u09c7' + cluster + '\u09d7', 'g'), '$1\u09cc'); // ে + C + ৗ -> C + ৌ
-  t = t.replace(new RegExp('([\u09bf\u09c7\u09c8])' + cluster, 'g'), '$2$1'); // visual ি/ে/ৈ -> logical
+  t = t.replace(new RegExp('\u09c7' + cluster + '\u09be', 'g'), '$1\u09cb');
+  t = t.replace(new RegExp('\u09c7' + cluster + '\u09d7', 'g'), '$1\u09cc');
+  t = t.replace(new RegExp('([\u09bf\u09c7\u09c8])' + cluster, 'g'), '$2$1');
+  t = t.replace(/([\u09be-\u09cc\u09d7])\1+/g, '$1');
   return t.normalize('NFC');
 }
 
