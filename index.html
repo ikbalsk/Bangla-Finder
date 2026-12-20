@@ -15,11 +15,11 @@
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
 <style>
   :root {
-    --bg: #f4f7fb;
+    --bg: #f8fafc;
     --bg-elev: #ffffff;
     --bg-card: #ffffff;
     --bg-input: #f8fafc;
-    --border: #e2e8f0;
+    --border: #e5e9f0;
     --border-strong: #10b981;
     --text: #0f172a;
     --text-muted: #64748b;
@@ -92,7 +92,7 @@
   .upload-hero {
     background: radial-gradient(circle at 50% 0%, rgba(16,185,129,0.09), transparent 65%), #ffffff; box-shadow: 0 8px 24px rgba(15,23,42,0.05);
     border: 1.5px dashed var(--border-strong);
-    border-radius: 22px; padding: 28px 20px; text-align: center;
+    border-radius: 22px; padding: 36px 22px; text-align: center;
     margin-bottom: 14px; animation: slideUp 0.3s var(--ease);
   }
   .upload-hero.compact {
@@ -119,14 +119,14 @@
   /* Search & Filter Panel */
   .search-panel {
     background: var(--bg-elev); border: 1px solid var(--border);
-    border-radius: 18px; padding: 13px; margin-bottom: 14px;
+    border-radius: 20px; padding: 14px; margin-bottom: 14px;
     position: sticky; top: calc(64px + var(--safe-top)); z-index: 30;
     box-shadow: 0 6px 20px rgba(15,23,42,0.06);
   }
   .search-box { position: relative; display: flex; align-items: center; }
   .search-box svg { position: absolute; left: 13px; color: var(--accent-bright); pointer-events: none; }
   .search-input {
-    width: 100%; padding: 13px 40px 13px 40px;
+    width: 100%; padding: 13px 42px 13px 42px;
     background: var(--bg-input); border: 1.5px solid var(--border);
     border-radius: 13px; font-size: 15.5px; color: var(--text); outline: none;
     transition: border-color 0.18s;
@@ -171,7 +171,7 @@
   .card-list { display: flex; flex-direction: column; gap: 10px; }
   .voter-card {
     background: var(--bg-card); border: 1px solid var(--border);
-    border-radius: 17px; padding: 13px 14px; box-shadow: 0 2px 10px rgba(15,23,42,0.04);
+    border-radius: 18px; padding: 15px 16px; box-shadow: 0 1px 3px rgba(15,23,42,0.04), 0 4px 14px rgba(15,23,42,0.03);
     animation: slideUp 0.2s var(--ease) both;
   }
   .voter-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 7px; }
@@ -455,9 +455,13 @@ function fixBengaliText(text) {
   t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09ac\u09cd(?![\u0995-\u09b9\u09dc-\u09df])/g, '$1\u09cd\u09ac');
   // Fix swapped য-ফলা (জেয্াত্স্না -> জ্যোৎস্না)
   t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09af\u09cd(?![\u0995-\u09b9\u09dc-\u09df])/g, '$1\u09cd\u09af');
-  // Fix swapped র-ফলা (ন্দর্ -> ন্দ্র, ইবর্াহিম -> ইব্রাহিম, আকর্াম -> আক্রাম, সুকর্ুন -> সুক্রুন)
+  // Fix swapped র-ফলা (ন্দর্ -> ন্দ্র, িদর্ -> িদ্র for ইদ্রিস/ইদ্রিশ, ইবর্াহিম -> ইব্রাহিম, আকর্াম -> আক্রাম, সুকর্ুন -> সুক্রুন, গর্হন -> গ্রহন)
   t = t.replace(/(\u09cd[\u0995-\u09b9])\u09b0\u09cd/g, '$1\u09cd\u09b0');
+  t = t.replace(/\u09bf([কখগঘতথদধপফবভশস])\u09b0\u09cd/g, '\u09bf$1\u09cd\u09b0');
+  t = t.replace(/নিব\u09b0\u09cdা/g, 'নির্বা');
   t = t.replace(/([কখগঘতথদধপফবভশস])\u09b0\u09cd(?=[\u09be\u09c1\u09c2\u09c0\u09c7\u09cb])/g, '$1\u09cd\u09b0');
+  t = t.replace(/গ\u09b0\u09cdহ/g, 'গ্রহ');
+  t = t.replace(/েত\u09b0\u09cdর/g, 'েত্রর');
   // Fix visual REPH placed after consonant (কণর্ -> কর্ণ, উিমর্লা -> উর্মিলা, মািজর্না -> মার্জিনা, মুেশর্দ -> মুর্শেদ)
   t = t.replace(/([\u0995-\u09b9\u09dc-\u09df])\u09b0\u09cd/g, '\u09b0\u09cd$1');
 
@@ -681,10 +685,11 @@ function clearSearch() {
   runSearch();
 }
 function filterByHouse(h) {
+  if (!houseFilter) history.pushState({ view: 'family' }, '');
   houseFilter = h;
   document.getElementById('houseFilterText').textContent = `🏠 Family / Same House: ${h}`;
   document.getElementById('houseFilterBanner').classList.remove('hidden');
-  switchMode('search');
+  switchMode('search', true);
   runSearch();
 }
 function clearHouseFilter() {
@@ -803,7 +808,10 @@ function runSearch() {
 }
 
 // ===================== NOTED LIST & EXPORT =====================
-function switchMode(mode) {
+function switchMode(mode, fromPopState = false) {
+  if (mode === 'notes' && activeTab !== 'notes' && !fromPopState) {
+    history.pushState({ view: 'notes' }, '');
+  }
   activeTab = mode;
   document.getElementById('tabSearchBtn').classList.toggle('active', mode === 'search');
   document.getElementById('tabNotesBtn').classList.toggle('active', mode === 'notes');
@@ -908,7 +916,11 @@ async function openPdfPage(pageNum, hlBox) {
   viewerPage = Math.max(1, Math.min(totalPages, pageNum));
   viewerHighlightBox = hlBox || null;
   viewerZoom = 1.0;
-  document.getElementById('pdfViewer').classList.remove('hidden');
+  const viewerEl = document.getElementById('pdfViewer');
+  if (viewerEl.classList.contains('hidden')) {
+    viewerEl.classList.remove('hidden');
+    history.pushState({ view: 'viewer' }, '');
+  }
   await renderViewerPage();
 }
 
@@ -964,8 +976,13 @@ async function renderViewerPage() {
   }
 }
 
-function closeViewer() {
-  document.getElementById('pdfViewer').classList.add('hidden');
+function closeViewer(fromPopState = false) {
+  const viewerEl = document.getElementById('pdfViewer');
+  if (viewerEl.classList.contains('hidden')) return;
+  viewerEl.classList.add('hidden');
+  if (!fromPopState && history.state && history.state.view === 'viewer') {
+    history.back();
+  }
 }
 
 // ===================== FALLBACK FREE FAST IMAGE OCR (FOR CAMERA-SCANNED PDFs) =====================
@@ -1018,6 +1035,25 @@ async function runFallbackImageOcr() {
     btn.disabled = false;
   }
 }
+
+// Android / Browser Back Button Handler: always steps back cleanly instead of exiting to Home!
+window.addEventListener('popstate', () => {
+  const viewerEl = document.getElementById('pdfViewer');
+  if (!viewerEl.classList.contains('hidden')) {
+    closeViewer(true);
+    return;
+  }
+  if (houseFilter) {
+    houseFilter = '';
+    document.getElementById('houseFilterBanner').classList.add('hidden');
+    runSearch();
+    return;
+  }
+  if (activeTab === 'notes') {
+    switchMode('search', true);
+    return;
+  }
+});
 
 updateNotedUI();
 </script>
